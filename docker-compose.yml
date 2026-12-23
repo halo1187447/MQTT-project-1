@@ -1,0 +1,37 @@
+name: mqtt-lab
+
+# Isolated lab network: containers can talk to each other, but nothing
+# on this network can reach the outside world or the host's LAN.
+networks:
+  lab:
+    driver: bridge
+    internal: true
+
+services:
+  broker:
+    image: eclipse-mosquitto:2.0.18
+    volumes:
+      - ./configs/c0-baseline/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks: [lab]
+    restart: unless-stopped
+
+  sensor:
+    build: ./services/sensor
+    environment:
+      BROKER_HOST: broker
+      BROKER_PORT: "1883"
+      TOPIC: home/kitchen/temp
+      INTERVAL_SECONDS: "2"
+    depends_on: [broker]
+    networks: [lab]
+    restart: unless-stopped
+
+  dashboard:
+    build: ./services/dashboard
+    environment:
+      BROKER_HOST: broker
+      BROKER_PORT: "1883"
+      TOPIC_FILTER: "home/#"
+    depends_on: [broker]
+    networks: [lab]
+    restart: unless-stopped
